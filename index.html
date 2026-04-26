@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Photo Gallery</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;font-family:system-ui,sans-serif;overscroll-behavior:none}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:4px}
+
+/* Loader */
+#loader{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .6s,visibility .6s}
+#loader.done{opacity:0;visibility:hidden;pointer-events:none}
+.ring{width:44px;height:44px;border:2px solid rgba(255,255,255,.06);border-top-color:rgba(255,255,255,.45);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Sticky Stacking Cards */
+#gallery { width: 100%; position: relative; }
+
+.card-section {
+  height: 150vh; /* Scroll distance before next card completely covers it */
+  margin-top: -40vh; /* Pull the next section up so it overlaps the previous one */
+  position: relative;
+  width: 100%;
+}
+.card-section:first-child {
+  margin-top: 0;
+}
+
+.card-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: transparent;
+}
+
+.card-inner {
+  will-change: transform, opacity;
+  transform-origin: center center;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.card-inner img {
+  max-width: 85vw;
+  max-height: 85vh;
+  display: block;
+  /* Frame size (bottom is thicker like a polaroid/gallery mount) */
+  padding: 16px 16px 44px 16px;
+  /* Warm matte off-white paper color */
+  background-color: #f4f2ee;
+  /* SVG Noise filter to give it a realistic physical paper texture */
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.07'/%3E%3C/svg%3E");
+  
+  border-radius: 4px; /* Slight softening of the outer frame corners */
+  /* Replaced harsh black shadow with soft, layered, elegant shadows */
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3), 0 2px 10px rgba(0,0,0,0.1);
+  
+  cursor: pointer;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
+}
+
+.card-inner img:hover {
+  transform: scale(1.02);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 4px 15px rgba(0,0,0,0.15);
+}
+
+
+/* Lightbox */
+#lightbox{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.95);backdrop-filter:blur(30px);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:all .4s;cursor:zoom-out}
+#lightbox.open{opacity:1;visibility:visible}
+#lightbox img{max-width:95vw;max-height:95vh;object-fit:contain;border-radius:4px;transform:scale(.88);transition:transform .5s cubic-bezier(.16,1,.3,1)}
+#lightbox.open img{transform:scale(1)}
+
+/* Scroll Hint */
+.hint{position:fixed;bottom:40px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,0.4);font-size:12px;letter-spacing:5px;text-transform:uppercase;animation:pulse 2s infinite;z-index:100;pointer-events:none;transition:opacity 0.5s}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:.8}}
+
+/* Progress line */
+#progress{position:fixed;top:0;left:0;height:2px;background:rgba(255,255,255,.3);z-index:1000;width:0}
+
+/* Ambient Background */
+#ambient-bg {
+  position: fixed;
+  /* Make it larger than viewport so animation has room */
+  top: -20vh; left: -10vw; right: -10vw; bottom: -20vh;
+  z-index: -1;
+  background: #050505;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2vw;
+  justify-content: center;
+  align-items: center;
+  opacity: 0.25; /* Subdued background */
+  filter: blur(3px) brightness(0.4); 
+  animation: panWall 60s linear infinite alternate;
+}
+
+.bg-polaroid {
+  background: #f4f2ee; /* polaroid paper */
+  padding: 8px 8px 30px 8px;
+  box-shadow: 0 5px 20px rgba(0,0,0,0.8);
+  border-radius: 2px;
+  /* subtle random tilt applied in JS */
+}
+
+.bg-polaroid img {
+  width: clamp(100px, 12vw, 200px);
+  height: clamp(100px, 12vw, 200px); /* Square polaroids */
+  object-fit: cover;
+  display: block;
+}
+
+@keyframes panWall {
+  0% { transform: scale(1.1) translate(0, 0); }
+  100% { transform: scale(1.1) translate(-2vw, -4vh); }
+}
+</style>
+</head>
+<body>
+
+<div id="ambient-bg"></div>
+
+<div id="loader"><div class="ring"></div></div>
+<div id="progress"></div>
+<div class="hint">Scroll Down</div>
+
+<div id="gallery"></div>
+
+<div id="lightbox"><img src="" alt=""></div>
+
+<script src="images/image-list.js"></script>
+<script>
+// Load images dynamically from the image-list.js config file
+const IMAGES = window.GALLERY_IMAGES.map(filename => 'images/' + filename);
+
+const gallery = document.getElementById('gallery');
+const ambientBg = document.getElementById('ambient-bg');
+const loader = document.getElementById('loader');
+const lightbox = document.getElementById('lightbox');
+const lbImg = lightbox.querySelector('img');
+const hint = document.querySelector('.hint');
+const progress = document.getElementById('progress');
+
+// Populate Random Background Wall
+const numBgImages = 40; // Enough to fill the background
+for (let i = 0; i < numBgImages; i++) {
+  const polaroid = document.createElement('div');
+  polaroid.className = 'bg-polaroid';
+  
+  // Random rotation for messy DIY look (-25deg to +25deg)
+  const rot = (Math.random() - 0.5) * 50;
+  polaroid.style.transform = `rotate(${rot}deg)`;
+
+  const img = document.createElement('img');
+  // Pick a random image each time the page loads
+  img.src = IMAGES[Math.floor(Math.random() * IMAGES.length)];
+  
+  polaroid.appendChild(img);
+  ambientBg.appendChild(polaroid);
+}
+
+const sections = [];
+
+function appendSet() {
+  IMAGES.forEach(src => {
+    const section = document.createElement('section');
+    section.className = 'card-section';
+
+    const sticky = document.createElement('div');
+    sticky.className = 'card-sticky';
+
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+
+    const img = document.createElement('img');
+    img.src = src;
+    img.loading = 'lazy';
+
+    img.addEventListener('click', () => {
+      lbImg.src = img.src;
+      lightbox.classList.add('open');
+    });
+
+    inner.appendChild(img);
+    sticky.appendChild(inner);
+    section.appendChild(sticky);
+    gallery.appendChild(section);
+    // Randomize where they sweep in from
+    // X between -30vw and 30vw
+    const entryX = (Math.random() - 0.5) * 60;
+    // Y slightly lower to create a swooping up effect
+    const entryY = 15 + Math.random() * 20; 
+    // Rotation between -15 and 15 degrees
+    const entryRot = (Math.random() - 0.5) * 30;
+
+    sections.push({ section, inner, entryX, entryY, entryRot });
+  });
+}
+
+// Build initial sets for infinite scrolling
+appendSet();
+appendSet();
+
+// Loader logic
+let loadCount = 0;
+const firstImgs = gallery.querySelectorAll('img');
+firstImgs.forEach(img => {
+  const done = () => { loadCount++; if (loadCount >= IMAGES.length) loader.classList.add('done'); };
+  if (img.complete) done(); else { img.onload = done; img.onerror = done; }
+});
+setTimeout(() => loader.classList.add('done'), 3000);
+
+// Scroll animation logic
+function updateScroll() {
+  const scrollY = window.scrollY;
+  const vh = window.innerHeight;
+
+  sections.forEach((item) => {
+    const rect = item.section.getBoundingClientRect();
+    
+    // The section is pinned when rect.top <= 0
+    if (rect.top <= 0) {
+      // Calculate how far down we've scrolled inside the pinned area
+      // rect.height - vh is the total scrollable distance for this sticky element
+      const scrollDistance = Math.abs(rect.top);
+      const maxScroll = rect.height - vh;
+      
+      // Progress from 0 to 1
+      const p = Math.min(scrollDistance / maxScroll, 1);
+      
+      // As p goes 0 -> 1:
+      // Scale shrinks and image fades out slowly
+      const scale = 1 - (0.2 * p);
+      // Slowed down fade so it overlaps with the next incoming image
+      const fadeOpacity = 1 - p;
+
+      item.inner.style.transform = `scale(${scale}) translate(0, 0) rotate(0deg)`;
+      item.inner.style.opacity = Math.max(0, fadeOpacity);
+      
+    } else {
+      // The section is below the top (currently entering the screen)
+      // Calculate how far into the screen it is
+      // enterP = 0 (just entering at bottom of screen), enterP = 1 (reached the top)
+      let enterP = 1 - (rect.top / vh);
+      enterP = Math.max(0, Math.min(enterP, 1));
+      
+      // Use ease-out for a smooth landing into the center
+      const easeP = 1 - Math.pow(1 - enterP, 3);
+      
+      // Interpolate from entry variables to 0
+      const currentX = item.entryX * (1 - easeP);
+      const currentY = item.entryY * (1 - easeP);
+      const currentRot = item.entryRot * (1 - easeP);
+      const currentScale = 0.8 + (0.2 * easeP); // Starts slightly smaller
+      
+      item.inner.style.transform = `translate(${currentX}vw, ${currentY}vh) scale(${currentScale}) rotate(${currentRot}deg)`;
+      item.inner.style.opacity = 1;
+    }
+  });
+
+  // Infinite Scroll - Append more when near bottom
+  if (scrollY + vh > document.documentElement.scrollHeight - (vh * 2)) {
+    appendSet();
+  }
+  
+  // Progress Bar
+  const docH = document.documentElement.scrollHeight - vh;
+  if (docH > 0) progress.style.width = (scrollY / docH * 100) + '%';
+}
+
+// Animation loop for 60fps smoothness
+let ticking = false;
+window.addEventListener('scroll', () => {
+  hint.style.opacity = '0';
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      updateScroll();
+      ticking = false;
+    });
+    ticking = true;
+  }
+}, { passive: true });
+
+// Initial call
+updateScroll();
+
+// Lightbox closes
+lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+window.addEventListener('keydown', e => { if (e.key === 'Escape') lightbox.classList.remove('open'); });
+
+</script>
+</body>
+</html>
