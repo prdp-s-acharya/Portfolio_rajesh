@@ -6,6 +6,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Photo Gallery</title>
   <style>
+    :root {
+      --bg-color: #000;
+      --ambient-bg: #050505;
+      --text-color: #fff;
+      --text-dim: rgba(255, 255, 255, 0.4);
+      --loader-bg: #000;
+      --ring-color: rgba(255, 255, 255, .06);
+      --ring-top: rgba(255, 255, 255, .45);
+      --vignette: inset 0 0 250px rgba(0, 0, 0, 0.6);
+      --progress-bg: rgba(255, 255, 255, .3);
+      --lightbox-bg: rgba(0, 0, 0, .95);
+      --frame-bg: #f4f2ee;
+    }
+
+    body.light-mode {
+      --bg-color: #e4e2de;
+      --ambient-bg: #d4d2ce;
+      --text-color: #111;
+      --text-dim: rgba(0, 0, 0, 0.4);
+      --loader-bg: #e4e2de;
+      --ring-color: rgba(0, 0, 0, .06);
+      --ring-top: rgba(0, 0, 0, .45);
+      --vignette: inset 0 0 250px rgba(255, 255, 255, 0.6);
+      --progress-bg: rgba(0, 0, 0, .3);
+      --lightbox-bg: rgba(228, 226, 222, .95);
+      --frame-bg: #111;
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -13,9 +41,11 @@
     }
 
     body {
-      background: #000;
+      background: var(--bg-color);
+      color: var(--text-color);
       font-family: system-ui, sans-serif;
-      overscroll-behavior: none
+      overscroll-behavior: none;
+      transition: background 0.5s ease, color 0.5s ease;
     }
 
     ::-webkit-scrollbar {
@@ -27,7 +57,7 @@
     }
 
     ::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, .2);
+      background: var(--progress-bg);
       border-radius: 4px
     }
 
@@ -36,7 +66,7 @@
       position: fixed;
       inset: 0;
       z-index: 9999;
-      background: #000;
+      background: var(--loader-bg);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -52,8 +82,8 @@
     .ring {
       width: 44px;
       height: 44px;
-      border: 2px solid rgba(255, 255, 255, .06);
-      border-top-color: rgba(255, 255, 255, .45);
+      border: 2px solid var(--ring-color);
+      border-top-color: var(--ring-top);
       border-radius: 50%;
       animation: spin .7s linear infinite
     }
@@ -112,9 +142,8 @@
       /* Frame size (bottom is thicker like a polaroid/gallery mount) */
       padding: 16px 16px 44px 16px;
       /* Warm matte off-white paper color */
-      background-color: #f4f2ee;
-      /* SVG Noise filter to give it a realistic physical paper texture */
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.07'/%3E%3C/svg%3E");
+      background-color: var(--frame-bg);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, background-color 0.5s ease;
 
       border-radius: 4px;
       /* Slight softening of the outer frame corners */
@@ -122,7 +151,6 @@
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3), 0 2px 10px rgba(0, 0, 0, 0.1);
 
       cursor: pointer;
-      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
     }
 
     .card-inner img:hover {
@@ -136,7 +164,7 @@
       position: fixed;
       inset: 0;
       z-index: 10000;
-      background: rgba(0, 0, 0, .95);
+      background: var(--lightbox-bg);
       backdrop-filter: blur(30px);
       display: flex;
       align-items: center;
@@ -171,7 +199,7 @@
       bottom: 40px;
       left: 50%;
       transform: translateX(-50%);
-      color: rgba(255, 255, 255, 0.4);
+      color: var(--text-dim);
       font-size: 12px;
       letter-spacing: 5px;
       text-transform: uppercase;
@@ -199,7 +227,7 @@
       top: 0;
       left: 0;
       height: 2px;
-      background: rgba(255, 255, 255, .3);
+      background: var(--progress-bg);
       z-index: 1000;
       width: 0
     }
@@ -213,24 +241,26 @@
       right: -10vw;
       bottom: -20vh;
       z-index: -1;
-      background: #050505;
+      background: var(--ambient-bg);
       display: flex;
       flex-wrap: wrap;
       gap: 2vw;
       justify-content: center;
       align-items: center;
-      opacity: 0.25;
-      /* Subdued background */
-      filter: blur(3px) brightness(0.4);
+      opacity: 0.15;
+      /* Subdued background, blur removed for performance */
+      filter: brightness(0.3);
+      will-change: transform;
       animation: panWall 60s linear infinite alternate;
     }
 
     .bg-polaroid {
-      background: #f4f2ee;
+      background: var(--frame-bg);
       /* polaroid paper */
       padding: 8px 8px 30px 8px;
       box-shadow: 0 5px 20px rgba(0, 0, 0, 0.8);
       border-radius: 2px;
+      transition: background-color 0.5s ease;
       /* subtle random tilt applied in JS */
     }
 
@@ -252,39 +282,203 @@
       }
     }
 
-    /* Social Links Overlay */
-    .social-overlay {
+    /* Cinematic Overlay (Siemprericc style) */
+    .cinematic-overlay {
       position: fixed;
-      bottom: 30px;
-      right: 40px;
-      z-index: 100;
+      inset: 0;
+      z-index: 8000;
+      /* Above everything except interactive UI/lightbox */
+      pointer-events: none;
+      /* Deep, vibrant blue vignette/inner glow */
+      box-shadow: var(--vignette);
+      /* Analog film grain noise (monochrome, increased visibility) */
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.2'/%3E%3C/svg%3E");
+      opacity: 0.9;
+      /* Hardware acceleration to prevent repaint lag */
+      transform: translateZ(0);
+    }
+
+    /* Siemprericc Style Edge-to-Edge UI */
+    .siempre-header,
+    .siempre-footer {
+      position: fixed;
+      left: 0;
+      width: 100%;
+      padding: 20px 60px;
+      z-index: 10000;
       display: flex;
-      gap: 20px;
+      justify-content: space-between;
       align-items: center;
+      pointer-events: none;
+      /* Let clicks pass through empty space */
     }
 
-    .social-overlay a {
-      color: rgba(255, 255, 255, 0.5);
-      transition: color 0.3s ease, transform 0.3s ease;
+    .siempre-header {
+      top: 0;
+    }
+
+    .siempre-footer {
+      bottom: 0;
+    }
+
+    .siempre-header>div,
+    .siempre-footer>div {
+      pointer-events: auto;
+      /* Re-enable clicks on text */
+      color: var(--text-color);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .siempre-header a,
+    .siempre-footer a {
+      color: var(--text-color);
+      text-decoration: none;
+      transition: opacity 0.3s ease;
       display: flex;
     }
 
-    .social-overlay a svg {
-      width: 22px;
-      height: 22px;
+    .siempre-footer a svg {
+      width: 18px;
+      height: 18px;
       fill: currentColor;
     }
 
-    .social-overlay a:hover {
-      color: #fff;
-      transform: translateY(-2px);
+    .siempre-header a:hover,
+    .siempre-footer a:hover {
+      opacity: 0.6;
+    }
+
+    .dim {
+      color: var(--text-dim);
+    }
+
+    .active {
+      color: var(--text-color);
+    }
+
+    .menu-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .menu-icon {
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--text-color);
+      border-radius: 50%;
+      transition: background 0.3s;
+    }
+
+    .menu-btn:hover .menu-icon {
+      background: var(--text-color);
+    }
+
+    .socials {
+      display: flex;
+      gap: 20px;
+    }
+
+    /* Custom Logo font for authentic feel */
+    .siempre-header .logo {
+      font-size: 14px;
+      letter-spacing: 4px;
+    }
+
+    /* Mobile Tweaks */
+    @media(max-width: 768px) {
+
+      .siempre-header,
+      .siempre-footer {
+        padding: 20px;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      .siempre-header .time,
+      .siempre-header .contact,
+      .siempre-footer .view-toggle {
+        display: none;
+      }
+    }
+
+    /* GRID MODE OVERRIDES */
+    body.grid-mode {
+      overflow-x: hidden;
+    }
+    body.grid-mode #gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 40px;
+      padding: 120px 60px;
+      align-items: start;
+    }
+    body.grid-mode .card-section {
+      height: auto;
+      margin-top: 0;
+    }
+    body.grid-mode .card-sticky {
+      position: relative;
+      height: auto;
+    }
+    body.grid-mode .card-inner {
+      transform: none !important;
+      opacity: 1 !important;
+    }
+    body.grid-mode .card-inner img {
+      width: 100%;
+      height: auto;
+      max-height: none;
+      padding: 10px 10px 35px 10px; 
     }
   </style>
 </head>
 
 <body>
 
+  <header class="siempre-header">
+    <div class="logo">RAJESH ACHARYA</div>
+    <div class="time" id="local-time">--:--:-- --</div>
+    <div class="theme-toggle">
+      <span class="dim" style="cursor:pointer">LIGHT</span> | <span class="active" style="cursor:pointer">DARK</span>
+    </div>
+    <div class="contact"><a href="mailto:hey@example.com">hey@example.com</a></div>
+  </header>
+
+  <footer class="siempre-footer">
+    <div class="socials">
+      <a href="https://www.instagram.com/ra.acharya/#" target="_blank" aria-label="Instagram">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+        </svg>
+      </a>
+      <a href="#" target="_blank" aria-label="X (Twitter)">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      </a>
+      <a href="#" target="_blank" aria-label="Email">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M0 3v18h24v-18h-24zm21.518 2l-9.518 7.713-9.518-7.713h19.036zm-19.518 14v-11.817l10 8.104 10-8.104v11.817h-20z" />
+        </svg>
+      </a>
+    </div>
+    <div class="view-toggle">
+      <span id="view-list" class="active" style="cursor:pointer">LIST</span> | 
+      <span id="view-grid" class="dim" style="cursor:pointer">GRID</span>
+    </div>
+    <div class="copyright">© 2026 Rajesh Acharya.</div>
+  </footer>
+
   <div id="ambient-bg"></div>
+  <div class="cinematic-overlay"></div>
 
   <div id="loader">
     <div class="ring"></div>
@@ -296,29 +490,57 @@
 
   <div id="lightbox"><img src="" alt=""></div>
 
-  <div class="social-overlay">
-    <a href="https://www.instagram.com/ra.acharya/#" target="_blank" aria-label="Instagram">
-      <svg viewBox="0 0 24 24">
-        <path
-          d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-      </svg>
-    </a>
-    <a href="#" target="_blank" aria-label="X (Twitter)">
-      <svg viewBox="0 0 24 24">
-        <path
-          d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-      </svg>
-    </a>
-    <a href="#" target="_blank" aria-label="Email">
-      <svg viewBox="0 0 24 24">
-        <path
-          d="M0 3v18h24v-18h-24zm21.518 2l-9.518 7.713-9.518-7.713h19.036zm-19.518 14v-11.817l10 8.104 10-8.104v11.817h-20z" />
-      </svg>
-    </a>
-  </div>
-
   <script src="images/image-list.js"></script>
   <script>
+    // View Toggle Logic
+    let isGridMode = false;
+    const viewList = document.getElementById('view-list');
+    const viewGrid = document.getElementById('view-grid');
+
+    viewList.addEventListener('click', () => {
+      if (!isGridMode) return;
+      isGridMode = false;
+      document.body.classList.remove('grid-mode');
+      viewList.classList.replace('dim', 'active');
+      viewGrid.classList.replace('active', 'dim');
+      updateScroll(); // re-apply transformations instantly
+    });
+
+    viewGrid.addEventListener('click', () => {
+      if (isGridMode) return;
+      isGridMode = true;
+      document.body.classList.add('grid-mode');
+      viewGrid.classList.replace('dim', 'active');
+      viewList.classList.replace('active', 'dim');
+      
+      // Clear inline styles applied by scroll so CSS Grid takes over
+      sections.forEach(item => {
+        item.inner.style.transform = '';
+        item.inner.style.opacity = '';
+      });
+    });
+
+    // Theme Toggle Logic
+    const themeLight = document.querySelector('.theme-toggle span:first-child');
+    const themeDark = document.querySelector('.theme-toggle span:last-child');
+
+    themeLight.addEventListener('click', () => {
+      document.body.classList.add('light-mode');
+      themeLight.classList.replace('dim', 'active');
+      themeDark.classList.replace('active', 'dim');
+    });
+
+    themeDark.addEventListener('click', () => {
+      document.body.classList.remove('light-mode');
+      themeDark.classList.replace('dim', 'active');
+      themeLight.classList.replace('active', 'dim');
+    });
+
+    // Dynamic Time
+    const timeEl = document.getElementById('local-time');
+    setInterval(() => {
+      timeEl.textContent = 'PR - ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }, 1000);
     // Load images dynamically from the image-list.js config file
     const IMAGES = window.GALLERY_IMAGES.map(filename => 'images/' + filename);
 
@@ -404,48 +626,50 @@
       const scrollY = window.scrollY;
       const vh = window.innerHeight;
 
-      sections.forEach((item) => {
-        const rect = item.section.getBoundingClientRect();
+      if (!isGridMode) {
+        sections.forEach((item) => {
+          const rect = item.section.getBoundingClientRect();
 
-        // The section is pinned when rect.top <= 0
-        if (rect.top <= 0) {
-          // Calculate how far down we've scrolled inside the pinned area
-          // rect.height - vh is the total scrollable distance for this sticky element
-          const scrollDistance = Math.abs(rect.top);
-          const maxScroll = rect.height - vh;
+          // The section is pinned when rect.top <= 0
+          if (rect.top <= 0) {
+            // Calculate how far down we've scrolled inside the pinned area
+            // rect.height - vh is the total scrollable distance for this sticky element
+            const scrollDistance = Math.abs(rect.top);
+            const maxScroll = rect.height - vh;
 
-          // Progress from 0 to 1
-          const p = Math.min(scrollDistance / maxScroll, 1);
+            // Progress from 0 to 1
+            const p = Math.min(scrollDistance / maxScroll, 1);
 
-          // As p goes 0 -> 1:
-          // Scale shrinks and image fades out slowly
-          const scale = 1 - (0.2 * p);
-          // Slowed down fade so it overlaps with the next incoming image
-          const fadeOpacity = 1 - p;
+            // As p goes 0 -> 1:
+            // Scale shrinks and image fades out slowly
+            const scale = 1 - (0.2 * p);
+            // Slowed down fade so it overlaps with the next incoming image
+            const fadeOpacity = 1 - p;
 
-          item.inner.style.transform = `scale(${scale}) translate(0, 0) rotate(0deg)`;
-          item.inner.style.opacity = Math.max(0, fadeOpacity);
+            item.inner.style.transform = `scale(${scale}) translate(0, 0) rotate(0deg)`;
+            item.inner.style.opacity = Math.max(0, fadeOpacity);
 
-        } else {
-          // The section is below the top (currently entering the screen)
-          // Calculate how far into the screen it is
-          // enterP = 0 (just entering at bottom of screen), enterP = 1 (reached the top)
-          let enterP = 1 - (rect.top / vh);
-          enterP = Math.max(0, Math.min(enterP, 1));
+          } else {
+            // The section is below the top (currently entering the screen)
+            // Calculate how far into the screen it is
+            // enterP = 0 (just entering at bottom of screen), enterP = 1 (reached the top)
+            let enterP = 1 - (rect.top / vh);
+            enterP = Math.max(0, Math.min(enterP, 1));
 
-          // Use ease-out for a smooth landing into the center
-          const easeP = 1 - Math.pow(1 - enterP, 3);
+            // Use ease-out for a smooth landing into the center
+            const easeP = 1 - Math.pow(1 - enterP, 3);
 
-          // Interpolate from entry variables to 0
-          const currentX = item.entryX * (1 - easeP);
-          const currentY = item.entryY * (1 - easeP);
-          const currentRot = item.entryRot * (1 - easeP);
-          const currentScale = 0.8 + (0.2 * easeP); // Starts slightly smaller
+            // Interpolate from entry variables to 0
+            const currentX = item.entryX * (1 - easeP);
+            const currentY = item.entryY * (1 - easeP);
+            const currentRot = item.entryRot * (1 - easeP);
+            const currentScale = 0.8 + (0.2 * easeP); // Starts slightly smaller
 
-          item.inner.style.transform = `translate(${currentX}vw, ${currentY}vh) scale(${currentScale}) rotate(${currentRot}deg)`;
-          item.inner.style.opacity = 1;
-        }
-      });
+            item.inner.style.transform = `translate(${currentX}vw, ${currentY}vh) scale(${currentScale}) rotate(${currentRot}deg)`;
+            item.inner.style.opacity = 1;
+          }
+        });
+      }
 
       // Infinite Scroll - Append more when near bottom
       if (scrollY + vh > document.documentElement.scrollHeight - (vh * 2)) {
